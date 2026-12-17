@@ -9,7 +9,7 @@ import time
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
-from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.feature_selection import SelectKBest, r_regression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.model_selection import train_test_split
@@ -106,25 +106,29 @@ print("\n2. Baseline model on all 500 features...")
 results.append(evaluate("All 500 features", X_train, X_test))
 
 # ------------------------------------------------------------
-# 3. Feature selection: top 10 features by ANOVA F-score
+# 3. Feature selection: the 10 features that correlate most strongly
+#    with default (absolute Pearson correlation)
 # ------------------------------------------------------------
-print("\n3. Selecting the 10 features most related to default...")
+def abs_correlation(X_part, y_part):
+    return np.abs(r_regression(X_part, y_part))
+
+
+print("\n3. Selecting the 10 features that correlate most strongly with default...")
 t0 = time.perf_counter()
-selector = SelectKBest(f_classif, k=10).fit(X_train, y_train)
+selector = SelectKBest(abs_correlation, k=10).fit(X_train, y_train)
 select_s = time.perf_counter() - t0
 top10 = X.columns[selector.get_support()]
-scores = pd.Series(selector.scores_, index=X.columns).loc[top10].sort_values(ascending=False)
 corr = X_train[top10].corrwith(pd.Series(y_train, index=X_train.index))
-top_table = pd.DataFrame({"f_score": scores.round(0),
-                          "correlation_with_default": corr.loc[scores.index].round(3)})
+top_table = (pd.DataFrame({"correlation_with_default": corr.round(3)})
+             .reindex(corr.abs().sort_values(ascending=False).index))
 print(top_table.to_string())
 top_table.to_csv("outputs/top10_features.csv")
 results.append(evaluate("Top 10 features", X_train[top10], X_test[top10]))
 
 # The top 10 are near-copies of one behaviour (repayment rate snapshots).
-# Rank all features by F-score, but skip any feature correlated above 0.7
+# Rank all features by correlation, but skip any feature correlated above 0.7
 # with one already chosen, so the 10 cover different behaviours.
-ranked = pd.Series(f_classif(X_train, y_train)[0], index=X.columns).sort_values(ascending=False)
+ranked = pd.Series(abs_correlation(X_train, y_train), index=X.columns).sort_values(ascending=False)
 sample = X_train.sample(min(20_000, len(X_train)), random_state=2)
 distinct = []
 for feat in ranked.index:
@@ -134,7 +138,7 @@ for feat in ranked.index:
         break
 print("\nTop 10 after removing near-duplicates (|r| >= 0.7):")
 for i, f in enumerate(distinct, 1):
-    print(f"   {i:2d}. {f}  (F = {ranked[f]:.0f})")
+    print(f"   {i:2d}. {f}  (|r| = {ranked[f]:.3f})")
 pd.Series(distinct, name="feature").to_csv("outputs/top10_distinct_features.csv", index=False)
 results.append(evaluate("Top 10, near-duplicates removed", X_train[distinct], X_test[distinct]))
 

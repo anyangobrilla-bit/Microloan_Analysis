@@ -5,14 +5,9 @@ One month of simulated borrower data from a Kenyan microloan provider: 200,000 b
 `microloan_analysis.py` trains the same logistic regression on each version of the data, with a quarter of borrowers held out, and records memory, training time, accuracy and AUC:
 
 1. all 500 features;
-2. the top 10 features by ANOVA F-score (`SelectKBest`);
+2. the 10 features that correlate most strongly with default (`SelectKBest` on absolute correlation);
 3. the top 10 after skipping any feature correlated above 0.7 with one already chosen;
 4. PCA with 10 and with 50 components.
-
-```bash
-pip install -r requirements.txt
-python microloan_analysis.py            # N_ROWS=20000 for a quick run
-```
 
 ## Results
 
