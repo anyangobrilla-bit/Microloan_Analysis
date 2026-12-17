@@ -152,7 +152,7 @@ for k in (10, 50):
     var = pca.explained_variance_ratio_.sum()
     print(f"   {k} components keep {var * 100:.1f}% of the variance (PCA took {pca_s:.1f}s)")
     r = evaluate(f"PCA, {k} components", Ptr, Pte)
-    r["variance_kept_pct"] = float(round(var * 100, 1))
+    r["variance_kept_pct"] = round(float(var) * 100, 1)
     results.append(r)
 
 # Components needed for 90% of the variance
